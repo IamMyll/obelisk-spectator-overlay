@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import type { PlayerState, ProtoClientTable } from '@obelisk/shared'
+import type { OverlayLayout, PlayerState, ProtoClientTable } from '@obelisk/shared'
 import { prettyProtoName } from '@obelisk/shared'
 import { deepColor, panel } from './theme'
 import { PortalTooltip } from './PortalTooltip'
@@ -10,6 +10,7 @@ import { usePortraitBase } from '../transport/usePortraitBase'
 import { useIsOver } from '../transport/useOverlayCursor'
 import { useT } from './i18n'
 import { useWindowInteractive } from '../transport/useWindowInteractive'
+import { useSharedScroll } from '../transport/useSharedScroll'
 
 /** The queue's slot: the upgrades panel's slot shape (a square-ish box
  *  around the icon, the same gap) a step larger — a 32 px icon to its 28,
@@ -65,10 +66,12 @@ export function QueuePanel(props: {
   player: PlayerState
   /** Which screen edge the slab hugs — tooltips open away from it. */
   align: 'left' | 'right'
+  /** The shared layout — the slab's scroll position travels in it. */
+  layout: OverlayLayout
 }): React.ReactElement | null {
   const table = useProtoTable()
   const base = usePortraitBase()
-  const { player, align } = props
+  const { player, align, layout } = props
   // Past the height budget the rows scroll behind a thin scrollbar, and —
   // exactly like the unit column — flip the click-through window
   // interactive while hovered so the wheel reaches it; a slab that fits
@@ -87,6 +90,14 @@ export function QueuePanel(props: {
 
   const training = player.live.trainQueue
   const research = player.live.researchQueue
+  // The scroll position is shared with every other surface (OBS above
+  // all) through layout state — see useSharedScroll.
+  const onScroll = useSharedScroll(
+    stripRef,
+    layout,
+    `queue.${align}`,
+    (training?.length ?? 0) + (research?.length ?? 0)
+  )
   if (!training && !research) return null
 
   // Techs the upgrades panel shows in its own slots.
@@ -132,6 +143,7 @@ export function QueuePanel(props: {
   return (
     <div
       ref={stripRef}
+      onScroll={onScroll}
       style={{
         // A FIXED two rows, like the upgrades panel's 4x2 — the slab's
         // bottom edge is what the game's clock and score stack and the

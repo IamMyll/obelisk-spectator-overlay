@@ -440,6 +440,9 @@ export interface WidgetPlacement {
 }
 
 /** Overlay layout settings — travel inside GameState so OBS clients stay in sync. */
+/** The scrolling panels whose position travels in layout.panelScroll. */
+export type SharedScrollKey = 'units.left' | 'units.right' | 'queue.left' | 'queue.right'
+
 export interface OverlayLayout {
   scale: number
   /**
@@ -513,16 +516,17 @@ export interface OverlayLayout {
    */
   swapSides?: boolean
   /**
-   * Each unit-composition column's scroll position, as a FRACTION (0..1) of
-   * its scrollable range, keyed by the screen edge the column hugs. The
-   * columns scroll on the surface the caster wheels over (the desktop
-   * overlay, or OBS's Interact window), and every other surface follows —
-   * without this the OBS browser source, which renders its own copy of the
-   * page, sat at the top of a long roster while the caster scrolled. A
-   * fraction rather than pixels so surfaces of different canvas heights
-   * land on the same rows. Transient: not persisted, reset per match.
+   * Each scrolling panel's position (the unit-composition columns and the
+   * queue slabs, per screen edge), as a FRACTION (0..1) of its scrollable
+   * range. A panel scrolls on the surface the caster wheels over (the
+   * desktop overlay, or OBS's Interact window), and every other surface
+   * follows — without this the OBS browser source, which renders its own
+   * copy of the page, sat at the top of a long list while the caster
+   * scrolled. A fraction rather than pixels so surfaces of different
+   * canvas heights land on the same rows. Transient: not persisted, reset
+   * per match.
    */
-  unitScroll?: { left?: number; right?: number }
+  panelScroll?: Partial<Record<SharedScrollKey, number>>
   widgets: Record<WidgetId, WidgetPlacement>
 }
 

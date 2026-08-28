@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { prettyProtoName } from '@obelisk/shared'
 import type { OverlayLayout, PlayerState, ProtoClientEntry } from '@obelisk/shared'
-import { applyLayoutPatch } from '../transport/useGameState'
+import { useSharedScroll } from '../transport/useSharedScroll'
 import { deepColor, panel } from './theme'
 import { PortalTooltip } from './PortalTooltip'
 import { CostLine } from './CostLine'
@@ -74,53 +74,13 @@ export function UnitStrip(props: {
     }
   })
 
-  // The scroll position is SHARED through layout state, the way the chart
-  // toggle is: the surface the caster wheels over publishes its position
-  // as a fraction of its range, and every surface — the OBS browser
-  // source above all, which renders its own copy of the page and gets no
-  // wheel events from the caster — follows. Scrolling locally and
-  // publishing on `scroll` (throttled to a frame) keeps the caster's own
-  // surface immediate; the `following` guard stops the echo of a followed
-  // position from being re-published as a scroll of this surface's own.
-  const shared = layout.unitScroll?.[align] ?? 0
-  const rosterSize = Object.keys(player.live.unitCounts ?? {}).length
-  const following = useRef(false)
-  const publishFrame = useRef<number | null>(null)
-  const latestShared = useRef(shared)
-  latestShared.current = shared
-  // Re-runs on roster size too, so a position that arrived before the rows
-  // did (or a roster that just grew past the box) still lands.
-  useEffect(() => {
-    const el = stripRef.current
-    if (!el) return
-    const range = el.scrollHeight - el.clientHeight
-    if (range <= 0) return
-    const target = Math.round(shared * range)
-    if (Math.abs(el.scrollTop - target) <= 1) return
-    following.current = true
-    el.scrollTop = target
-    // The programmatic scroll's event lands on the next frame.
-    requestAnimationFrame(() => {
-      following.current = false
-    })
-  }, [shared, overflowing, rosterSize])
-  const onScroll = (): void => {
-    if (following.current || publishFrame.current !== null) return
-    publishFrame.current = window.requestAnimationFrame(() => {
-      publishFrame.current = null
-      const el = stripRef.current
-      if (!el) return
-      const range = el.scrollHeight - el.clientHeight
-      const fraction = range > 0 ? Math.min(Math.max(el.scrollTop / range, 0), 1) : 0
-      if (Math.abs(fraction - latestShared.current) < 0.002) return
-      applyLayoutPatch(layout, { unitScroll: { ...layout.unitScroll, [align]: fraction } })
-    })
-  }
-  useEffect(
-    () => () => {
-      if (publishFrame.current !== null) cancelAnimationFrame(publishFrame.current)
-    },
-    []
+  // The scroll position is shared with every other surface (OBS above
+  // all) through layout state — see useSharedScroll.
+  const onScroll = useSharedScroll(
+    stripRef,
+    layout,
+    `units.${align}`,
+    Object.keys(player.live.unitCounts ?? {}).length
   )
 
   const units = Object.entries(player.live.unitCounts ?? {})

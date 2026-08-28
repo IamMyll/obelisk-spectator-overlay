@@ -381,7 +381,7 @@ export function OverlayRoot(): React.ReactElement {
                   toggle. A fixed two rows tall (see QUEUE_PANEL_HEIGHT),
                   so the stack's bottom edge is known and the game's
                   clock and scores, and the unit columns, sit under it. */}
-              <QueuePanel player={player} align={left ? 'left' : 'right'} />
+              <QueuePanel player={player} align={left ? 'left' : 'right'} layout={layout} />
             </div>
           )
         })}
