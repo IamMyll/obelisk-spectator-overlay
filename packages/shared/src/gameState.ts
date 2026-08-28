@@ -512,6 +512,17 @@ export interface OverlayLayout {
    * matching the overlay to the casters' or the game's own seating.
    */
   swapSides?: boolean
+  /**
+   * Each unit-composition column's scroll position, as a FRACTION (0..1) of
+   * its scrollable range, keyed by the screen edge the column hugs. The
+   * columns scroll on the surface the caster wheels over (the desktop
+   * overlay, or OBS's Interact window), and every other surface follows —
+   * without this the OBS browser source, which renders its own copy of the
+   * page, sat at the top of a long roster while the caster scrolled. A
+   * fraction rather than pixels so surfaces of different canvas heights
+   * land on the same rows. Transient: not persisted, reset per match.
+   */
+  unitScroll?: { left?: number; right?: number }
   widgets: Record<WidgetId, WidgetPlacement>
 }
 

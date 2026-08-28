@@ -178,14 +178,18 @@ if (!gotLock) {
             layout.resourceView !== 'current' ||
             layout.showCharts !== false ||
             layout.chartTab !== 'army' ||
-            layout.swapSides
+            layout.swapSides ||
+            layout.unitScroll !== undefined
           ) {
             bus.setLayout({
               ...layout,
               resourceView: 'current',
               showCharts: false,
               chartTab: 'army',
-              swapSides: false
+              swapSides: false,
+              // The unit columns back to the top: a scroll belongs to the
+              // roster it was scrolled on.
+              unitScroll: undefined
             })
             settings.update({ layout: bus.getLayout() })
           }

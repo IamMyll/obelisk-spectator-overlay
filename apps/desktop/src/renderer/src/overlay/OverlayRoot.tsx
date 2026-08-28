@@ -415,6 +415,7 @@ export function OverlayRoot(): React.ReactElement {
               <UnitStrip
                 player={player}
                 align={left ? 'left' : 'right'}
+                layout={layout}
                 maxHeight={
                   ((UNIT_STRIP_BOTTOM - UNIT_STRIP_TOP) * designScale) /
                   (layout.scale * UNIT_COLUMN_SCALE)
