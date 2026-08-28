@@ -1,6 +1,6 @@
 {
   "name": "obelisk",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "private": true,
   "license": "GPL-3.0-or-later",
   "description": "Obelisk — CaptureAge-style live spectator overlay for Age of Mythology: Retold",
