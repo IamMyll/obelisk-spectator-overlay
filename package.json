@@ -1,0 +1,27 @@
+{
+  "name": "obelisk",
+  "version": "1.0.8",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "description": "Obelisk — CaptureAge-style live spectator overlay for Age of Mythology: Retold",
+  "main": "apps/desktop/out/main/index.js",
+  "type": "module",
+  "author": "Obelisk contributors",
+  "scripts": {
+    "dev": "pnpm extract:assets && pnpm build:helper && pnpm --filter @obelisk/desktop dev",
+    "build": "pnpm extract:assets && pnpm -r build",
+    "build:helper": "cargo build --release --features calibration --manifest-path helper/Cargo.toml",
+    "test": "pnpm -r test",
+    "test:rust": "cargo test --manifest-path helper/Cargo.toml",
+    "dist": "pnpm build && pnpm build:helper:dist && electron-builder --config electron-builder.yml",
+    "build:helper:dist": "cargo build --release --manifest-path helper/Cargo.toml",
+    "extract:assets": "node tools/assets/extract-all.cjs"
+  },
+  "packageManager": "pnpm@11.21.0",
+  "devDependencies": {
+    "electron": "^43.3.0",
+    "electron-builder": "^26.15.3",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.10"
+  }
+}

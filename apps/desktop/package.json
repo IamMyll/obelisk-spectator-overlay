@@ -1,0 +1,36 @@
+{
+  "name": "@obelisk/desktop",
+  "version": "1.0.8",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "postinstall": "install-electron",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "test": "vitest run",
+    "preview": "vite --config preview/vite.config.mts",
+    "start": "electron-vite preview",
+    "dist": "electron-vite build && electron-builder --config ../../electron-builder.yml"
+  },
+  "dependencies": {
+    "@obelisk/mock-engine": "workspace:*",
+    "@obelisk/shared": "workspace:*",
+    "ws": "^8.21.3",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "^6.0.5",
+    "electron": "^43.3.0",
+    "electron-builder": "^26.15.3",
+    "electron-vite": "^5.0.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "vite": "^8.2.1"
+  }
+}

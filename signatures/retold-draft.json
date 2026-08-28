@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "game": {
+    "exeName": "AoMRT_s.exe",
+    "buildVersion": "100.19.17020.0"
+  },
+  "notes": "Rows are identified by the game's own player number, read from the per-player object that also carries the age. The economy still lives in a separate HUD record class, which carries no player identity at all, so it is joined on (pop, popCap) rather than by position. An all-player SCORE array also exists (stride 0x18, index 0 = Gaia/aggregate, total at +0x0 and two components at +0x4/+0x8) but sits mid-buffer with no resolvable path from a static, so it is not wired up here.",
+  "signatures": {
+    "gameRoot": {
+      "pattern": "48 89 0D ?? ?? ?? ?? 45 33 C0 BA 60",
+      "resolve": { "kind": "rip-relative", "instrOffset": 0, "dispOffset": 3, "instrLen": 7 },
+      "expectUnique": true,
+      "discoveredBy": "manual",
+      "confidence": 0.8,
+      "notes": "Holds a pointer to a manager object whose +0x180 is the viewed player. Anchored to the game's own 'mov [rip+gameRoot], rcx' - the store that publishes it - so a patch that moves the static re-resolves instead of silently reading the wrong address. Was a raw module offset (0x53E5500 on build 100.19.17020.0); the AoB resolves to exactly that on this build."
+    },
+    "playerObjectVtable": {
+      "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 89 30 09 00",
+      "resolve": { "kind": "rip-relative", "instrOffset": 0, "dispOffset": 3, "instrLen": 7 },
+      "expectUnique": true,
+      "discoveredBy": "manual",
+      "confidence": 0.9,
+      "notes": "Vtable of the per-player object: the constructor's 'lea rax,[rip+vtable]; mov [rcx],rax'. Exactly three instances exist in a 1v1 - Gaia and both players - and each carries its own player number at +0x8, which is why this class, not the HUD record, defines the overlay's rows."
+    },
+    "matchClock": {
+      "pattern": "4C 63 05 ?? ?? ?? ?? 48 8D 15 ?? ?? ?? ?? 48 8B CF E8 ?? ?? ?? ?? 44",
+      "resolve": { "kind": "rip-relative", "instrOffset": 0, "dispOffset": 3, "instrLen": 7 },
+      "expectUnique": true,
+      "discoveredBy": "manual",
+      "confidence": 0.85,
+      "notes": "Match clock: elapsed game seconds as u32 in a module STATIC (no pointer chain, so it cannot break on heap teardown). Anchored to a 'movsxd r8, dword [rip+clock]' - the game's own read of the value. Found by two-point scan-and-refine against the HUD clock (237s -> 245s); a twin static sits 0x84 later. Freezes while paused, like the HUD."
+    },
+    "statsTracker": {
+      "pattern": "48 8B 0D ?? ?? ?? ?? 48 8D 14 C1 48",
+      "resolve": { "kind": "rip-relative", "instrOffset": 0, "dispOffset": 3, "instrLen": 7 },
+      "expectUnique": true,
+      "discoveredBy": "manual",
+      "confidence": 0.6,
+      "notes": "SUPERSEDED by worldRoot + the statsArray pointer binding, which reads the same numbers live for every player; kept only because the pattern was expensive to find and still resolves. Static behind the POST-GAME statistics rows. Found by pointer-scanning back from the resources-gathered rows, ground-truthed at a post-game screen against the Economy table (9852/7039/7526/181 and 8704/6644/6514/140, villager peaks 67/58). PROVEN POSTGAME-ONLY on its first live trial: mid-match the playerStats chain still resolves but into the PREVIOUS match's freed tracker (reused heap garbage) — the row structure check in the helper is what keeps that from reaching the overlay. The live in-match tracker is a different structure, not yet found; until it is, the gathered view only has data the moment a match ends."
+    },
+    "worldRoot": {
+      "pattern": "48 8B 05 ?? ?? ?? ?? C6 44 24 28 00",
+      "resolve": { "kind": "rip-relative", "instrOffset": 0, "dispOffset": 3, "instrLen": 7 },
+      "expectUnique": true,
+      "discoveredBy": "manual",
+      "confidence": 0.9,
+      "notes": "The simulation root, read out of the game's own kbGetTotalResourceAmount implementation (docs/retold-findings.md). +0x8 is the world, whose +0x1D8 is a table of per-player object POINTERS indexed by the game's player number and whose +0x1E0 is the slot count. Anchored to one of the game's own 'mov rax,[rip+worldRoot]' loads. Was a raw module offset (0x542BD10 on build 100.19.17020.0); the AoB resolves to exactly that on this build."
+    },
+    "playerManager": {
+      "pattern": "48 8B 05 ?? ?? ?? ?? 8B 89 68 03 00",
+      "resolve": { "kind": "rip-relative", "instrOffset": 0, "dispOffset": 3, "instrLen": 7 },
+      "expectUnique": true,
+      "discoveredBy": "manual",
+      "confidence": 0.9,
+      "notes": "Static holding the manager whose +0x8 object carries the per-player object TABLE at +0x180 (count at +0x170), indexed by the game's player number. Read out of the telemetry emitter's own player lookup FUN_7ff6214abdd0 and verified live: every slot's +0x0 is exactly the resolved playerObjectVtable and its +0x8 equals the slot index. This is the same class the vtable sweep hunts, reachable in three dereferences - which is what lets the overlay put rows up before the sweep finishes rather than after."
+    },
+    "statsRegistry": {
+      "resolve": { "kind": "module-offset", "offset": "0x542C5C8" },
+      "discoveredBy": "manual",
+      "confidence": 0.6,
+      "notes": "Static holding the registry of per-player telemetry-statistics records (docs/retold-findings.md, 'THERE ARE TWO STATS OBJECTS'): [static] -> registry object, whose +0x890 is a stride-0x18 record table and +0x880 its count. Each player object carries its record's index at +0x2A8 (0xFFFFFFFF = none); a record whose first i32 is -1 holds nothing, else its +0x8 is the stats object the match-end telemetry emitter reads. Raw module offset from the decompile of FUN_7ff6212c7220 — no AoB anchor found yet, so this WILL move on a game patch and should be re-derived or anchored then. Everything validated live off this object (peaks, M_UnitsKilled, spent totals) hangs here."
+    },
+    "gameStateAnchor": {
+      "pattern": "48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 85 DB 74 ?? 48 8B 03 BA 01 00 00 00",
+      "resolve": { "kind": "rip-relative", "instrOffset": 0, "dispOffset": 3, "instrLen": 7 },
+      "expectUnique": true,
+      "discoveredBy": "manual",
+      "confidence": 0.85,
+      "notes": "Anchors the GAME STATE static, which the gameState chain reaches at +0x20 (this instruction references 0x20 before it). The static is a u32 naming what the local user is doing — see the gameState chain — and it is the input to the observer gate: Obelisk must not show an opponent's economy to someone who is PLAYING. Found by a play-vs-replay differential (7 -> 11) in one session, then AoB-anchored so a patch re-resolves."
+    },
+    "playerRecordVtable": {
+      "pattern": "48 8D 05 ?? ?? ?? ?? 48 8B D9 48 89 01 48 8D 51 38 48 8D 05 ?? ?? ??",
+      "resolve": { "kind": "rip-relative", "instrOffset": 0, "dispOffset": 3, "instrLen": 7 },
+      "expectUnique": true,
+      "discoveredBy": "manual",
+      "confidence": 0.8,
+      "notes": "Vtable of the HUD economy record. One instance per HUD panel plus one for the observer's current view, so duplicates are dropped by identical field values. Carries no player identity, which is why it is joined to the per-player object rather than read on its own."
+    },
+    "appRootAnchor": {
+      "pattern": "48 83 EC 28 48 8B 05 ?? ?? ?? ?? 41 B9 01 00 00 00 4C 8B 80 70 01 00 00 32 C0 3B 15",
+      "resolve": { "kind": "rip-relative", "instrOffset": 4, "dispOffset": 3, "instrLen": 7 },
+      "expectUnique": true,
+      "discoveredBy": "manual",
+      "confidence": 0.8,
+      "notes": "The application root static (module +0x53E5530 on build 100.19.17020.0), whose +0x168 is the MODE MANAGER — the registry of UI modes (RandomMapGame, PostGame, Cinematic, ...) and the stack of the ones currently active. Anchored to the 'mov rax,[rip+appRoot]' that opens the screen-enter helper at +0x1010E30 (it reads +0x170 of the same object right after); the pattern is unique in the dumped image. Found via docs/retold-findings.md, 'The postgame screen — the mode stack'."
+    }
+  },
+  "chains": {
+    "matchTime": {
+      "base": "matchClock",
+      "offsets": [],
+      "finalIsAddress": true,
+      "notes": "The clock IS the static: empty chain, value read at the signature address."
+    },
+    "playerTable": {
+      "base": "worldRoot",
+      "offsets": ["0x0", "0x8", "0x1D8"],
+      "finalIsAddress": false,
+      "notes": "static -> root -> +0x8 world -> +0x1D8 dereferenced = the table of per-player object pointers, 8 bytes apart, indexed by the game's own player number (slot 0 is Gaia). Re-resolved every poll by the statsArray binding, so a torn-down world reads as 'no stats' rather than as the last match's numbers."
+    },
+    "playerObjectTable": {
+      "base": "playerManager",
+      "offsets": ["0x0", "0x8", "0x180"],
+      "finalIsAddress": false,
+      "notes": "static -> manager -> +0x8 -> +0x180 dereferenced = the table of per-player OBJECT pointers (the vtable'd class), 8 bytes apart, indexed by the game's player number with slot 0 = Gaia. Used to seed the vtable-scan cache so rows exist on the first poll instead of after a multi-second memory sweep; every seeded address is still checked against the vtable before it is trusted, so a wrong one costs nothing."
+    },
+    "viewedPlayer": {
+      "base": "gameRoot",
+      "offsets": ["0x0", "0x180"],
+      "finalIsAddress": false,
+      "notes": "static -> manager -> +0x180 dereferenced = the viewed player's record (vtable at +0). Kept for diagnostics and as a fallback."
+    },
+    "gameState": {
+      "base": "gameStateAnchor",
+      "offsets": ["0x20"],
+      "finalIsAddress": true,
+      "notes": "The u32 game-state enum: what the LOCAL user is doing, which is what separates a caster from a player. Values are indices into the game's own state-name table (name strings at +0x41E3428.., pointer table from +0x41E2AA0): 7 InSPSkirmishGame, 8 InMPCasualGame, 9 InMPRankedGame, 10 InMPAsObserverGame, 11 InReplayGame. Verified live on ALL THREE anchors: a skirmish read exactly 7, a replay exactly 11, and observing a real multiplayer game read exactly 10 — the last one taken mid-match with the clock advancing, so it is ground truth rather than the table-alignment inference it used to rest on. The static is read at anchor+0x20 with no dereference, so this chain adds and does not deref."
+    },
+    "techTreeTable": {
+      "base": "worldRoot",
+      "offsets": ["0x0", "0x8", "0x250"],
+      "finalIsAddress": false,
+      "notes": "static -> root -> +0x8 world -> +0x250 dereferenced = the table of per-player TECH TREE pointers, 8 bytes apart, indexed by the game's player number (slot 0 is Gaia). Read out of the game's own kbTechGetStatus implementation (docs/retold-findings.md, 'Tech status — the accessor decoded') and verified live: three trees in a running match, each carrying the build's exact tech count."
+    },
+    "terrain": {
+      "base": "worldRoot",
+      "offsets": ["0x0", "0x8", "0x260"],
+      "finalIsAddress": false,
+      "notes": "static -> root -> +0x8 world -> +0x260 dereferenced = the terrain object. Read out of the game's own kbGetMapXSize/kbGetMapZSize (+0x1BFBCA0/+0x1BFBD00): map size in game units = i32 tiles (+0xC / +0x10) * f32 tile size (+0x1C). Verified live: 135 x 135 tiles * 2.0 = a 270 x 270 map."
+    },
+    "relicManager": {
+      "base": "worldRoot",
+      "offsets": ["0x0", "0x8", "0x290"],
+      "finalIsAddress": false,
+      "notes": "static -> root -> +0x8 world -> +0x290 dereferenced = the relic manager (BRelicManager, simulation/relicmanager.cpp). Read out of the game's own kbRelicGetTechID (docs/retold-findings.md, 'Relic identity — the relic manager'): +0x0 relic-type table (stride 0x10, tech id at +0x4) with its count at +0x8, and +0x10 the placed-relic list of {i32 unitId, i32 typeIndex} pairs with its count at +0x18. Verified live at a replay: 115 types (114 known relic techs), 4 placed relics whose unit ids matched the players' registry handles and whose techs matched the overlay's garrisoned-relic names exactly."
+    },
+    "world": {
+      "base": "worldRoot",
+      "offsets": ["0x0", "0x8"],
+      "finalIsAddress": false,
+      "notes": "static -> root -> +0x8 dereferenced = the WORLD object, the one the tech-tree, terrain and unit-table chains all hang off. Its +0x138 is the unit pointer table and +0x140 the unit count (read out of kbUnitGetProtoUnitID / kbUnitGetActionType, +0x1BF6110 / +0x1BF5E40)."
+    },
+    "modeStack": {
+      "base": "appRootAnchor",
+      "offsets": ["0x0", "0x168"],
+      "finalIsAddress": false,
+      "notes": "static -> app root -> +0x168 dereferenced = the mode manager. Its +0x20 is a pointer to the ACTIVE-MODE stack (8-byte mode-object pointers) and +0x28 its i32 depth; every mode object carries its id at +0x28. Read out of the game's own mode manager (docs/retold-findings.md, 'The postgame screen — the mode stack'): the push routine appends to that array and calls the mode's enter, and the game's own 'is mode X active' walks it comparing +0x28."
+    }
+  },
+  "structs": {
+    "player": {
+      "fields": {
+        "playerNumber": { "offset": "0x8", "type": "u32", "notes": "The game's own player number. 0 is Gaia; players count from 1. Used as the row's slot, so overlay rows survive a match change with their identity intact." },
+        "age": { "offset": "0x20", "type": "u32", "notes": "0-based: Archaic 0, Classical 1, Heroic 2, Mythic 3, Wonder 4. Verified across a full five-age ladder in one replay plus two intervals where the replay advanced without an age-up." },
+        "name": { "offset": "0xE8", "type": "utf16", "deref": true, "maxLen": 32, "notes": "Pointer to the player's display name as UTF-16 (a second copy sits at +0x100). Verified against both players of a replay. Null for empty seats." },
+        "god": { "offset": "0x638", "type": "u32", "valueMap": { "1": "Zeus", "2": "Hades", "3": "Poseidon", "4": "Ra", "5": "Isis", "6": "Set", "7": "Thor", "8": "Odin", "9": "Loki", "10": "Kronos", "11": "Oranos", "12": "Gaia", "13": "Freyr", "14": "Fuxi", "15": "Nüwa", "16": "Shennong", "17": "Amaterasu", "18": "Tsukuyomi", "19": "Susanoo", "20": "Demeter", "21": "Huitzilopochtli", "22": "Tezcatlipoca", "23": "Quetzalcoatl" }, "notes": "Major-god ID, ground-truthed by the operator across two replays: a 12-player replay covering all twelve classic gods (Greek 1-3, Egyptian 4-6, Norse 7-9, Atlantean 10-12), and a 10-player replay covering the DLC gods, appended in release order: 13 Freyr, 15 Nuwa, 16 Shennong (Chinese), 17 Amaterasu, 18 Tsukuyomi, 19 Susanoo (Japanese), 20 Demeter, 21 Huitzilopochtli, 22 Tezcatlipoca, 23 Quetzalcoatl (Aztec). 14=Fuxi is the ONLY inferred entry: it fills the gap in the Chinese block in god-picker order (Fuxi, Nuwa, Shennong) and was not observed directly. An early note had Mother Nature reading 13 - superseded by the confirmed 13=Freyr observation; Gaia-player rows are scenario-dependent leftovers (one read 7 once) and are dropped by skipGaia regardless. Unmapped IDs read as errors so the overlay falls back to manual god entry." },
+        "color": { "offset": "0xAC", "type": "u32", "notes": "Player color as ARGB (0xAARRGGBB); mirrored at +0xB4. Verified: player 1 0xFF3232FF (Retold's default blue), player 2 0xFFFF0000 (red), Gaia 0xFF774538 (brown). The provider strips alpha to '#rrggbb'." },
+        "pop": { "offset": "0x38", "type": "u32", "notes": "Population used, unit-weighted - Atlantean villagers cost 2, some military cost 2. Not a unit count. Doubles as a join key." },
+        "popCap": { "offset": "0x40", "type": "u32", "notes": "Doubles as a join key." },
+        "economyScore": { "offset": "0x71C", "type": "u32", "notes": "Score component, named by the match-end telemetry emitter (docs/retold-findings.md). Verified live in a 2-player replay: the three components sum EXACTLY to the total for both players (9841+8197+1396 = 19434 and 8548+6369+667 = 15584), so they can be presented as a breakdown. An earlier reading that had them missing the total by 17 was not reproduced and was taken before the two per-player classes were told apart; the emitter reads all four off this object, and so does the config." },
+        "militaryScore": { "offset": "0x720", "type": "u32", "notes": "See economyScore." },
+        "killsScore": { "offset": "0x724", "type": "u32", "notes": "See economyScore." },
+        "score": { "offset": "0x6FC", "type": "u32", "notes": "The player's in-game score, with a second copy at +0x718. Verified exactly against the scoreboard for both players of a replay (2816/2525), and both copies agree in dumps from a second replay. Replaced a static->heap chain to the stride-0x18 score ARRAY, which died on world teardown (its descriptor is found by a per-match stat INDEX, not a stable ID - descriptor-ID anchoring was tested and disproved)." }
+      }
+    },
+    "playerStats": {
+      "fields": {
+        "team": { "offset": "0x20", "deref": true, "derefOffset": "0xB4", "type": "u32", "notes": "The game's team number for this player, read the way its own kbPlayerGetTeam does: [player + 0xB4] on the world player-table entry (impl +0x1BF2A60 on build 100.19.17020.0, found in Ghidra via the syscall's bounds-error string). +0x20 on the statistics object is the back-pointer to that entry, the same hop the current-stockpile fields take. Drives the overlay's left/right assignment, which the game's spectator HUD makes by TEAM rather than player number - a player-2-on-team-1 lobby otherwise mirrors the god-powers panels." },
+        "goldGathered": { "offset": "0x2E8", "deref": true, "derefOffset": "0x0", "type": "u32", "transform": { "add": "0x5BFFCF66", "xor": "0x723B74F9", "reinterpret": "f32", "floor": true }, "notes": "Total gathered this match, INCLUDING the starting allocation - which is also what the post-game Economy table shows, so the two agree exactly with no offset between them. All four fields share the one array pointer at +0x2E8 and differ only by derefOffset (resourceId * 8). The stored dword is obfuscated and, once decoded, is an f32's bit pattern rather than a count; the game truncates it for display, which is why floor is set - rounding disagrees with the game's own screen on roughly half of all values. Confirmed against a post-game Economy table on all eight values of a 2-player replay (P1 gold 7526 / wood 7039 / food 9852 / favor 181, P2 6514 / 6644 / 8704 / 140)." },
+        "woodGathered": { "offset": "0x2E8", "deref": true, "derefOffset": "0x8", "type": "u32", "transform": { "add": "0x5BFFCF66", "xor": "0x723B74F9", "reinterpret": "f32", "floor": true } },
+        "foodGathered": { "offset": "0x2E8", "deref": true, "derefOffset": "0x10", "type": "u32", "transform": { "add": "0x5BFFCF66", "xor": "0x723B74F9", "reinterpret": "f32", "floor": true } },
+        "favorGathered": { "offset": "0x2E8", "deref": true, "derefOffset": "0x18", "type": "u32", "transform": { "add": "0x5BFFCF66", "xor": "0x723B74F9", "reinterpret": "f32", "floor": true } },
+        "gold": { "offset": "0x20", "deref": true, "derefOffsets": ["0x468"], "derefOffset": "0x0", "type": "u32", "transform": { "add": "0x5BFFCF66", "xor": "0x723B74F9", "reinterpret": "f32", "floor": true }, "notes": "CURRENT stockpile - the same source the game's own kbGetResourceAmount reads (stat kind 1, container [player+0x468]), obfuscated as an f32 bit pattern exactly like the gathered totals. The route matters: +0x20 on the statistics object is a BACK-POINTER to the player record this route already walks, and the resource array hangs off that at +0x468, hence the derefOffsets hop. These fields were previously declared on the 'player' struct at a flat +0x468, which is WRONG and read nothing - that struct is filled from the vtable-scanned player class, a different class that has no resource array at +0x468 (confirmed live on four players: every read failed and silently dropped out, leaving the overlay's resources dependent on the HUD record and therefore on the memory sweep). Living here they arrive on the first poll from a pure static chain, with no sweep at all, which is what lets the overlay show both players immediately." },
+        "wood": { "offset": "0x20", "deref": true, "derefOffsets": ["0x468"], "derefOffset": "0x8", "type": "u32", "transform": { "add": "0x5BFFCF66", "xor": "0x723B74F9", "reinterpret": "f32", "floor": true } },
+        "food": { "offset": "0x20", "deref": true, "derefOffsets": ["0x468"], "derefOffset": "0x10", "type": "u32", "transform": { "add": "0x5BFFCF66", "xor": "0x723B74F9", "reinterpret": "f32", "floor": true } },
+        "favor": { "offset": "0x20", "deref": true, "derefOffsets": ["0x468"], "derefOffset": "0x18", "type": "u32", "transform": { "add": "0x5BFFCF66", "xor": "0x723B74F9", "reinterpret": "f32", "floor": true } }
+      }
+    },
+    "hud": {
+      "fields": {
+        "foodGatherers": { "offset": "0xC4", "type": "u32", "notes": "Workers currently ENGAGED gathering food. The 0xC4-0xD0 quad precedes the amount quad in the same food/wood/gold/favor order. Instantaneous: dips toward 0 while villagers walk (the stock spectator UI shows the same flicker) and the quad sums to roughly the villager headcount when everyone is working. Verified by correlation in a fast replay: wood income froze exactly while woodGatherers read 0, food deposits burst while foodGatherers held 7-8." },
+        "woodGatherers": { "offset": "0xC8", "type": "u32", "notes": "See foodGatherers." },
+        "goldGatherers": { "offset": "0xCC", "type": "u32", "notes": "See foodGatherers." },
+        "favorGatherers": { "offset": "0xD0", "type": "u32", "notes": "See foodGatherers. Mostly meaningful for Greek (praying villagers); civs with automatic favor income legitimately read 0 here while favor still rises." },
+        "pop": { "offset": "0x84", "type": "u32", "notes": "Join key only - the value the overlay reports comes from the per-player object." },
+        "popCap": { "offset": "0x88", "type": "u32", "notes": "Join key only." },
+        "military": { "offset": "0x8C", "type": "u32", "notes": "MILITARY POPULATION, unit-weighted like every other population figure here - not a unit count. Sits between popCap and villagers, completing the record's population block: villagers (0x94, economic pop) + military (0x8C) balances pop (0x84) exactly, which is how it was identified (docs/retold-findings.md): 0 for an Atlantean with no army, 2 for a Norse player with one berserk making 10 economic + 2 military = 12 total. Weaker evidence than the fields around it - one match, two players - so treat a disagreement with the game's own military figure as this offset being wrong rather than the game being odd. The overlay waits on it before showing the bar, so a wrong or absent read is visible immediately rather than silently." },
+        "villagers": { "offset": "0x94", "type": "u32", "notes": "Villager POPULATION, which is what the HUD shows under its villager icon. NOT a headcount: Atlantean villagers cost 2 population each, so 5 of them read 10. Fishing ships do not contribute. Mirror it; never compute a unit count from it." },
+        "idleVillagers": { "offset": "0x98", "type": "u32", "notes": "Workers standing idle right now (the property list's IdleVillagerAmount). Ground-truthed by differential scan in a paused replay: tracked the observer UI's idle count exactly through 7->12->13->11 for the viewed player while the opponent's record read their 0, and sits between villagers and food in the same record. Instantaneous like the gatherer counts." },
+        "food": { "offset": "0x9C", "type": "u32" },
+        "wood": { "offset": "0xA0", "type": "u32" },
+        "gold": { "offset": "0xA4", "type": "u32" },
+        "favor": { "offset": "0xA8", "type": "u32" }
+      }
+    }
+  },
+  "bindings": {
+    "playerArray": {
+      "struct": "player",
+      "element": "vtable-scan",
+      "vtable": "playerObjectVtable",
+      "seedChain": "playerObjectTable",
+      "matchChain": "viewedPlayer",
+      "slotField": "playerNumber",
+      "maxPlayers": 8,
+      "skipGaia": true,
+      "join": { "struct": "hud", "vtable": "playerRecordVtable", "on": ["pop", "popCap"] },
+      "notes": "The per-player object defines the rows because it is the only one of the two classes that identifies itself: player number at +0x8, so slots are the game's numbers rather than address order. Gaia (player 0) is dropped by number. The economy is joined from the HUD record on (pop, popCap); both keys are required, since two players sharing a population is ordinary while sharing both is not. A row whose join finds nothing reports the age without the economy rather than borrowing another player's."
+    },
+    "matchTime": { "chain": "matchTime", "type": "u32" },
+    "statsArray": {
+      "chain": "playerTable",
+      "struct": "playerStats",
+      "element": "pointer",
+      "slotStride": "0x8",
+      "recordOffsets": ["0x240"],
+      "notes": "Per-player resources gathered, LIVE, for every player - merged into the player rows by table index, which is the game's own player number (no slotField exists because the index is the identity). Each table entry is a player object; the statistics are the object POINTED TO by its +0x240, which is why recordOffsets dereferences rather than adds. Supersedes the post-game statsTracker route, which resolved mid-match into the PREVIOUS match's freed heap and only ever carried data the moment a match ended. Derived from the game's own kbGetTotalResourceAmount implementation and confirmed twice: live, by both players' values growing and diverging as a replay ran, and at the post-game screen, where all eight values matched the Economy table exactly. No slot-identity check belongs on this route, and one was tried and removed: this table's entries are NOT the vtable'd player class. They carry no vtable at +0x0 and no player number at +0x8 (both read 0 in a live 1v1, for every slot), so a slot check against +0x8 would pass only for Gaia and silently delete every real player's gathered totals. That was shipped for one commit and caught live. The entries do prove themselves another way, verified live on all three slots: [[entry + 0x240] + 0x20] is a back-pointer equal to the entry itself. Note also that this route is only ever consulted for players the vtable sweep already found alive, so the freed-world reads it would otherwise be exposed to are unreachable in practice."
+    },
+    "unitCounts": {
+      "registryEntries": 5246,
+      "protos": { "fishingShips": 5001, "dwarf": 179, "heroCitizen": 252, "kuafu": 945, "heroKuafu": 946 },
+      "reportAll": true,
+      "notes": "Per-player unit counts from the proto-indexed unit registries (docs/retold-findings.md): count of type N is a u32 at registry + N*0x10 + 8. Managers are found structurally (three copies of the registry size around a -1 sentinel) in the same parallel sweep as the vtables; each player keeps the manager with the fullest view, since a fogged world only undercounts. Entry 5001 is the abstract fishing-ship list — one entry covers every civilisation's fishing ship variant, confirmed on this build where 0x13890/0x10 = 5001 tracked an Atlantean player's ships exactly. The special-worker keys must match SPECIAL_WORKER_KEYS in @obelisk/shared (the overlay shows their sum in parentheses on the villager pill): dwarf 179 is ground-truthed from the Norse registry dumps in docs/retold-findings.md; heroCitizen 252 from a Kronos-vs-Nuwa replay dump (player held exactly 1 hero citizen and 3 citizens: 251=3, 252=1, adjacent to the known citizen proto). heroKuafu 946 is observed from the same replay: the entry appeared 0->1 at the moment Nuwa's Hero Kuafu was created (unique to Nuwa; it counts toward the same parenthesis as the Kuafu, hence its own key). kuafu 945 is ground-truthed by tracking: in a replay where the Chinese player trained a second Kuafu, entry 945 read exactly 2 with 946 at exactly 1 hero kuafu (and the once-candidate 960 had grown to 5, ruling it out). Every worker proto above is now observed, none inferred. registryEntries is the game's proto count and will change on a patch that adds unit types; the sweep then finds nothing and the field simply drops out of the overlay."
+    },
+    "observerGate": {
+      "chain": "gameState",
+      "allowStates": [10, 11],
+      "stateNames": { "7": "InSPSkirmishGame", "8": "InMPCasualGame", "9": "InMPRankedGame", "10": "InMPAsObserverGame", "11": "InReplayGame" },
+      "notes": "Obelisk is for watching a match you can already see in full — casting as an observer, or a replay. This gate keeps it from becoming a way for a PLAYER to read an opponent's economy: the helper reports NOTHING unless the game's own state enum says the local user is observing (10) or watching a replay (11). Enforced in the helper before any binding is read, and it fails closed — an unresolvable chain, an unreadable static or an unlisted value all deny. 11 and the blocked 7 were both read live; 10 follows from the state table's alignment, which those two anchors pin, but has not been observed directly — confirm it by observing a real multiplayer game before relying on it for a broadcast."
+    },
+    "postgameScreen": {
+      "chain": "modeStack",
+      "stackOffset": "0x20",
+      "countOffset": "0x28",
+      "modeIdOffset": "0x28",
+      "postgameModeId": 18,
+      "maxDepth": 8,
+      "notes": "Is the PostGame mode (id 0x12, registered by name 'PostGame' in the mode factory at +0x288BC0) on the active-mode stack? The postgame report is a mode pushed OVER the running game: the world stays loaded and every player record keeps resolving, so nothing else the helper reads changes — only this does. The app hides the overlay while it reads true. Verified live at a replay's postgame screen: the manager read 29 registered modes and an active depth of 2, and the stack was [SinglePlayer (id 13), PostGame (id 18)] — names read from each mode's +0x10, ids from +0x28. This is the app's ONLY postgame signal; a config without the binding shows the overlay over the summary."
+    },
+    "mapControl": {
+      "terrainChain": "terrain",
+      "tilesXOffset": "0xC",
+      "tilesZOffset": "0x10",
+      "tileSizeOffset": "0x1C",
+      "posXOffset": "0x8",
+      "posZOffset": "0xC",
+      "maxPerProto": 128,
+      "armyProtos": [56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 101, 102, 103, 104, 110, 111, 112, 113, 114, 115, 116, 117, 120, 125, 128, 130, 131, 132, 133, 134, 137, 142, 143, 144, 147, 148, 149, 150, 153, 156, 157, 158, 159, 160, 161, 162, 164, 165, 166, 167, 170, 171, 172, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 233, 238, 239, 240, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 289, 290, 291, 292, 295, 296, 297, 412, 413, 414, 417, 418, 426, 427, 431, 432, 433, 434, 861, 863, 864, 888, 931, 932, 933, 934, 935, 936, 937, 938, 939, 940, 941, 947, 948, 949, 950, 951, 953, 954, 955, 956, 957, 958, 959, 960, 966, 967, 968, 969, 972, 973, 974, 975, 977, 978, 979, 980, 981, 982, 983, 984, 985, 986, 987, 988, 989, 990, 991, 993, 994, 998, 999, 1000, 1044, 1046, 1047, 1294, 1298, 1299, 1300, 1301, 1302, 1311, 1312, 1313, 1314, 1315, 1316, 1317, 1319, 1320, 1321, 1322, 1323, 1324, 1325, 1326, 1327, 1328, 1331, 1332, 1333, 1334, 1335, 1336, 1337, 1340, 1341, 1342, 1343, 1344, 1345, 1346, 1349, 1350, 1351, 1387, 1395, 1397, 1473, 1476, 1477, 1478, 1479, 1480, 1482, 1483, 1484, 1486, 1507, 1508, 1511, 1523, 1524, 1525, 1526, 1529, 1530, 1531, 1532, 1533, 1534, 1535, 1536, 1537, 1538, 1539, 1540, 1541, 1542, 1543, 1544, 1545, 1546, 1547, 1548, 1549, 1550, 1551, 1552, 1553, 1555, 1556, 1557, 1558, 1559, 1560, 1561, 1562, 1563, 1564, 1565, 1569, 1570, 1571, 1609, 1612, 1613, 1614, 1615, 1617, 1717, 1755, 1756, 1757],
+      "buildingProtos": [81, 308, 309, 318, 321, 331, 341, 347, 353, 354, 360, 362, 448, 478, 480, 1014, 1017, 1020, 1367, 1574, 1578, 1579, 1581, 1587, 1588],
+      "notes": "armyProtos: every PRICED military non-building proto plus the costless ones the app values by name (Nidhogg, SonOfOsiris, YingLong, every Titan*), generated from protos/retold-current.json; pharaohs, Set animals and scenario heroes are deliberately absent - they project nothing; their unit positions are the army-presence half of map control, read exactly like the buildings. buildingProtos: only the buildings that can ATTACK (the proto table attacks flag: town centers, towers, fortress-class, docks), since only those hold ground in the map-control derivation and reading the rest would be wasted. Map size from the terrain chain, and per-player BUILDING positions from the unit registries: for each building proto with a nonzero count, the entry's element handles carry position x/z at +0x8/+0xC (same handles the relics binding reads). The app derives territory from them (state/mapControl.ts): the share of the map closer to a player's buildings than to anyone else's, within a building's reach. buildingProtos is every proto the client table marks building:true (generated, 222 on this build)."
+    },
+    "relics": {
+      "chain": "relicManager",
+      "typesOffset": "0x0",
+      "typeCountOffset": "0x8",
+      "typeStride": "0x10",
+      "typeTechOffset": "0x4",
+      "placedOffset": "0x10",
+      "placedCountOffset": "0x18",
+      "placedStride": "0x8",
+      "relicProto": 601,
+      "maxTypes": 256,
+      "maxPlaced": 256,
+      "notes": "Names every relic a player owns, including one still being CARRIED: the player's unit registry entry for the Relic proto (601) lists unit handles whose +0x0 is the unit id, and the relic manager maps unit id -> relic type -> tech id. The garrisoned ones are also visible as active Relic* techs (techStatus); the difference is the carried set, which the tooltip shows by name and bonus. Verified live: unit 116 -> 414 Nose of the Sphinx and 119 -> 417 Gambanteinn, the two garrisoned relics of a replay, with 117/118 the two on the ground."
+    },
+    "trainQueue": {
+      "chain": "world",
+      "unitTableOffset": "0x138",
+      "unitCountOffset": "0x140",
+      "unitIdOffset": "0x8",
+      "idMask": "0x3FFFF",
+      "actionsOffset": "0x98",
+      "listCountOffset": "0x30",
+      "listPtrOffset": "0x38",
+      "actionTypeOffset": "0x1C",
+      "trainType": 13,
+      "totalOffset": "0xD0",
+      "elapsedOffset": "0xD4",
+      "fractionOffset": "0xD8",
+      "queuePtrOffset": "0xF0",
+      "queueCountOffset": "0xF8",
+      "entryProtoOffset": "0x0",
+      "entryStride": "0x28",
+      "entryFlagOffset": "0x21",
+      "maxPerProto": 256,
+      "trainerProtos": [81, 181, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 367, 436, 437, 438, 439, 441, 442, 443, 444, 446, 447, 448, 450, 451, 452, 453, 454, 455, 457, 458, 459, 460, 461, 462, 463, 464, 465, 466, 467, 468, 469, 471, 472, 473, 474, 475, 476, 477, 478, 479, 480, 481, 483, 486, 487, 493, 494, 501, 517, 582, 583, 584, 585, 586, 587, 588, 589, 590, 597, 599, 600, 602, 603, 605, 609, 610, 611, 612, 615, 616, 621, 623, 624, 625, 626, 627, 628, 748, 749, 750, 751, 752, 870, 871, 872, 883, 884, 885, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1025, 1026, 1027, 1050, 1052, 1053, 1054, 1055, 1056, 1057, 1058, 1059, 1060, 1078, 1079, 1080, 1081, 1082, 1084, 1098, 1360, 1361, 1362, 1363, 1364, 1365, 1366, 1367, 1368, 1370, 1398, 1399, 1400, 1401, 1402, 1403, 1406, 1443, 1444, 1445, 1487, 1488, 1572, 1573, 1574, 1575, 1576, 1577, 1578, 1579, 1581, 1583, 1584, 1585, 1586, 1587, 1588, 1589, 1623, 1624, 1625, 1626, 1715],
+      "notes": "The train action, read live (docs/retold-findings.md, The queue column). Unit lookup from kbUnitGetProtoUnitID: [[world+0x138] + (id & 0x3FFFF)*8] with u32 [unit+0x8] == id. [unit+0x98] is the action manager; its list is count i32 +0x30 / pointer array +0x38 (a second copy at +0x48/+0x40). Action type byte at +0x1C (kbUnitGetActionType): 13 = train, 12 = research (tech id +0xD4, total +0xD8, elapsed +0xDC, fraction +0xE0 - the tech tree route already carries these). Train action: total seconds f32 +0xD0, elapsed +0xD4, fraction +0xD8 (== elapsed/total exactly), queue entry array pointer +0xF0 with count +0xF8 (capacity +0xFC), first u32 of an entry the proto. trainerProtos is every building proto in the proto table (only the ones a player owns cost a read). Verified live on a Greek vs Aztec replay: a TC training VillagerGreek (54) and Atalanta (74) at once, an Aztec dock training FishingShipAztec (1567), a temple WarriorPriest (1538), Juggernaut (103); elapsed advancing every sample, and a TC train action frozen at 7.55 s while the same TC researched its age-up. Action objects are POOLED: one action address moved between three buildings inside two minutes, so nothing about an action may be cached. The game's own kbUnitGetCurrentQueueSize (+0x1BF7170 -> +0x22C1D50 -> +0x1F9E530, decompiled from the dumped program) counts, per train action, the entries of that array at stride 0x28 whose byte at +0x21 is clear, plus one per research action; kbUnitGetQueueItemAtIndex returns the first entry's u32 for a train action and +0xD4 for a research action. The reader walks the entries the same way. A shift-queued stack is one train action PER ITEM, each with a one-entry array: five Axemen shift-queued at a TC were five type-13 actions at once, draining 5-4-3-2-1 as each finished (seen live with a fast-train cheat, sampled 17x a second). The reader sums per proto across actions and dedups action addresses, since the list is rewritten as items complete and a torn read can repeat one."
+    },
+    "techStatus": {
+      "chain": "techTreeTable",
+      "recordsOffset": "0x8",
+      "countOffset": "0x10",
+      "expectedCount": 1455,
+      "statusOffset": "0x10",
+      "progressOffset": "0x5C",
+      "progressAll": true,
+      "techIds": [208, 209, 210, 349, 352, 353, 354, 355, 356, 357, 358, 359, 360, 380, 381, 382, 383, 384, 385, 386, 387, 388, 389, 390, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415, 416, 417, 418, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430, 431, 433, 435, 436, 437, 438, 439, 440, 442, 443, 444, 445, 446, 447, 448, 449, 450, 451, 452, 453, 454, 455, 456, 457, 458, 459, 460, 461, 462, 463, 464, 465, 466, 467, 468, 469, 470, 471, 472, 473, 474, 475, 476, 587, 588, 589, 590, 592, 594, 595, 596, 597, 598, 602, 603, 604, 605, 705, 706, 707, 708, 709, 710, 711, 712, 713, 714, 715, 716, 717, 718, 719, 720, 721, 744, 833, 834, 835, 836, 837, 838, 839, 840, 841, 864, 865, 866, 867, 868, 869, 870, 871, 872, 873, 874],
+      "notes": "The 31 tracked upgrade techs plus the 114 relic techs (the proto table's `upgrades` and `relics` indices, verified 1455/1455 against the game's own id-ordered tech name table): Thor's fourth armory tier 208-210, economy farm/wood/gold 352-360, shared armory 380-388, Ballistics 390, Aztec armory 833-841; the rest are Relic* techs, which the game activates for a player when the relic is garrisoned in their temple — the overlay's relic tooltip reads the active ones back into relic names. That garrison-activates-tech link is the standing AoM mechanism but is NOT yet observed on this build; verify by capturing a relic in a live match. Per tree: count u32 at +0x10 (must equal expectedCount — the liveness check), record pointer array at +0x8 indexed directly by tech id, status flags byte at record +0x10 (bit 1 = researched -> 2, else bit 0 -> 1/0, the cTechStatus encoding), research-progress f32 at record +0x5C (kbTechGetPercentComplete's own 0..100 scale; researched techs read exactly 100.0, so only obtainable techs strictly between 0 and 100 count as researching). Verified live across three players: age techs active at progress 100, tier 2 locked behind unresearched tier 1, Thor's armory identifiable from its all-tiers-obtainable signature, Aztec set unobtainable for non-Aztec civs."
+    },
+    "killCounts": {
+      "registry": "statsRegistry",
+      "recordsOffset": "0x890",
+      "countOffset": "0x880",
+      "recordStride": "0x18",
+      "recordPtrOffset": "0x8",
+      "playerIndexOffset": "0x2A8",
+      "arrayOffset": "0x180",
+      "totalOffset": "0x160",
+      "entries": 1758,
+      "notes": "Per-player KILL counts by victim proto id, from the telemetry-statistics object (docs/retold-findings.md, 'The second and third accessors, decoded'): stat kind 6 reads i32 [telStats + 0x160] unfiltered — the emitter's M_UnitsKilled — and u32 [[telStats + 0x180] + proto*4] with a proto filter, the emitter's M_VillagersKilled. The route is the lookup no chain can express: u32 index at player+0x2A8 into the statsRegistry record table, guarded by the count at +0x880 and the record's first i32 != -1. entries covers the concrete protos only (0..1757 on this build); the array's true length is unknown, so reads past it would read heap garbage — the app clamps implausible counts. NOT yet ground-truthed live: the unfiltered total at +0x160 was validated in a running replay (66/21 for the two players), but the per-proto array read and its victim-proto indexing rest on the decompiled accessor and the emitter's own labels. Verify with --stats-probe against a replay with known kills before trusting the numbers on a broadcast; the mapping mistakes this document warns about were all of exactly this shape. The unitsKilled total rides into values via totalOffset."
+    }
+  }
+}

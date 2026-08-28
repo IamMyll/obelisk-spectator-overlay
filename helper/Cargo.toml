@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = ["obelisk-helper", "test-target"]
+
+[workspace.package]
+version = "1.0.4"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

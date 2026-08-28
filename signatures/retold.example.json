@@ -1,0 +1,78 @@
+{
+    "schemaVersion": 1,
+    "game": {
+        "exeName": "AoMRT_s.exe",
+        "buildVersion": "REPLACE-WITH-GAME-BUILD"
+    },
+    "notes": "SKELETON — not calibrated. Copy to signatures/<buildVersion>.json (or %APPDATA%/obelisk/signatures/) and fill in real values by following docs/calibration.md. Every placeholder below is marked TODO. Until it is calibrated Obelisk runs in stats-only tier, which is still usable for casting.",
+    "signatures": {
+        "worldBase": {
+            "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 4C 24 20",
+            "resolve": {
+                "kind": "rip-relative",
+                "dispOffset": 3,
+                "instrLen": 7
+            },
+            "expectUnique": true,
+            "notes": "TODO: replace with the real instruction that reads the world/game global. dispOffset = index of the 4-byte displacement inside the pattern; instrLen = length of that single instruction. Must match exactly once — obelisk-helper --make-aob generates and uniqueness-checks this for you."
+        }
+    },
+    "chains": {
+        "playerArray": {
+            "base": "worldBase",
+            "offsets": [
+                "0x8",
+                "0x110"
+            ],
+            "finalIsAddress": true,
+            "notes": "TODO: from an obelisk-helper --pointer-scan (of the pointer table's base, not a player record) that survives a game restart. Last hop keeps finalIsAddress=true so this resolves to the table's slot 0, not a value."
+        },
+        "matchTime": {
+            "base": "worldBase",
+            "offsets": [
+                "0x40"
+            ],
+            "finalIsAddress": true,
+            "notes": "TODO: offset of the match clock within the world struct."
+        }
+    },
+    "structs": {
+        "player": {
+            "notes_stride": "No stride: Retold's player records are separate heap allocations (observed hundreds of MB apart), so there is no contiguous array to stride across. The bindings below reach each record through a pointer table instead — see 'element'.",
+            "fields": {
+                "food": {
+                    "offset": "0x0",
+                    "type": "u32"
+                },
+                "wood": {
+                    "offset": "0x4",
+                    "type": "u32"
+                },
+                "gold": {
+                    "offset": "0x8",
+                    "type": "u32"
+                },
+                "favor": {
+                    "offset": "0xC",
+                    "type": "u32"
+                }
+            }
+        }
+    },
+    "bindings": {
+        "playerArray": {
+            "chain": "playerArray",
+            "struct": "player",
+            "maxPlayers": 8,
+            "skipGaia": true,
+            "element": "pointer",
+            "slotStride": "0x8",
+            "recordOffset": "0x0",
+            "notes": "skipGaia drops index 0 (the Gaia/nature player) so slot numbering matches the in-game player numbers. element=pointer: the chain resolves to a table of per-player pointers, not to player[0] itself. TODO: confirm slotStride and recordOffset with --find-array (give it two players' confirmed record addresses)."
+        },
+        "matchTime": {
+            "chain": "matchTime",
+            "type": "f32"
+        }
+    }
+}

@@ -1,0 +1,24 @@
+node_modules/
+dist/
+out/
+release/
+# Game-derived assets — Microsoft's art and data, never committed. Each build
+# extracts them from the builder's own install: tools/assets/extract-all.cjs
+# (`pnpm extract:assets`, run by `pnpm build` / `pnpm dev`).
+protos/
+apps/desktop/src/renderer/src/overlay/assets/*
+!apps/desktop/src/renderer/src/overlay/assets/README.md
+# The clean-spectator mod's XAML is the game's own, patched: only
+# mod/obelisk-clean-spectator/patches/ is committed; tools/assets/build-mod.cjs
+# writes the game/ tree from the local install.
+mod/obelisk-clean-spectator/game/
+.wrangler/
+*.log
+.DS_Store
+helper/target/
+helper/**/target/
+.vite/
+coverage/
+# Calibration session state written by `obelisk-helper --session` (defaults to calibration.json).
+calibration.json
+helper/target-cal/

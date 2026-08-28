@@ -1,0 +1,136 @@
+--- a/Content/InGame/HUD_SpectatorBase.xaml
++++ b/Content/InGame/HUD_SpectatorBase.xaml
+@@ -523,9 +523,18 @@
+     </ControlTemplate>
+ 
+     <ControlTemplate x:Key="SpectatorResourcesHeader">
++        <!--  Obelisk mod: Height 280 -> 880, third row 100 -> 700. The
++              header region is what the side hooks' content clips to, and
++              at the stock 280 a build/research queue moved below Obelisk's
++              player cards fell outside it and vanished; the vertical queue
++              column (HUD_Spectator1v1: top ~386, 460 tall, so down to
++              ~846) needs the depth again. Only the LAST row grows:
++              the backgrounds, watermarks and power-bar hooks all live in
++              rows 0-1 and are untouched; the side hooks span all three
++              rows and simply gain the depth.  -->
+         <Grid
+             Width="1920"
+-            Height="280"
++            Height="880"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Top"
+             Focusable="False">
+@@ -538,7 +547,7 @@
+             <Grid.RowDefinitions>
+                 <RowDefinition Height="80" />
+                 <RowDefinition Height="100" />
+-                <RowDefinition Height="100" />
++                <RowDefinition Height="700" />
+             </Grid.RowDefinitions>
+ 
+             <!--  Replay Mode resource panel left area hook-->
+@@ -557,6 +566,58 @@
+                 Focusable="False"
+                 Template="{DynamicResource SpectResPanelRight}">
+             </Control>
++            <!--  Obelisk mod: side backdrops for the player cards, flanking
++                  the main panels where the god powers used to sit (the 1v1
++                  file steps those down). The UPPER HALF of the same per-civ
++                  art the main panels wear, at NATIVE size: the element is
++                  375x84 - half the art - and the brush paints one full-size
++                  375x168 tile anchored top-left, so the visible band is the
++                  top half with nothing stretched. (Viewbox would say this
++                  directly, but the game ignores it on brushes.) Drawn
++                  BEFORE the main panel images and tucked 25px under them
++                  (negative inner margin), so the panels' ornate edges
++                  paint over the join.  -->
++            <Rectangle
++                Grid.Column="0"
++                Grid.Row="0"
++                Grid.RowSpan="2"
++                Width="375"
++                Height="84"
++                Margin="0,0,-25,0"
++                HorizontalAlignment="Right"
++                VerticalAlignment="Top"
++                IsHitTestVisible="False"
++                Visibility="{Binding ReplayPlayers.PowerBarsVisible, Converter={StaticResource BoolToVisibilityHidden}}">
++                <Rectangle.Fill>
++                    <ImageBrush
++                        ImageSource="{Binding ReplayPlayers.BGPanelLeft}"
++                        Stretch="Fill"
++                        TileMode="Tile"
++                        Viewport="0,0,375,168"
++                        ViewportUnits="Absolute" />
++                </Rectangle.Fill>
++            </Rectangle>
++            <!--  Obelisk mod: right-side card backdrop, same treatment.  -->
++            <Rectangle
++                Grid.Column="3"
++                Grid.Row="0"
++                Grid.RowSpan="2"
++                Width="375"
++                Height="84"
++                Margin="-25,0,0,0"
++                HorizontalAlignment="Left"
++                VerticalAlignment="Top"
++                IsHitTestVisible="False"
++                Visibility="{Binding ReplayPlayers.PowerBarsVisible, Converter={StaticResource BoolToVisibilityHidden}}">
++                <Rectangle.Fill>
++                    <ImageBrush
++                        ImageSource="{Binding ReplayPlayers.BGPanelRight}"
++                        Stretch="Fill"
++                        TileMode="Tile"
++                        Viewport="0,0,375,168"
++                        ViewportUnits="Absolute" />
++                </Rectangle.Fill>
++            </Rectangle>
+             <!--  Replay Mode resource panel background (Team 1) -->
+             <Image
+                 Grid.Column="1"
+@@ -584,6 +645,7 @@
+                 Focusable="False"
+                 Visibility="{Binding ReplayPlayers.PowerBarsVisible, Converter={StaticResource BoolToVisibilityHidden}}" />
+ 
++
+             <!--  Replay Mode top panel hook for watermarks-->
+             <Control
+                 Grid.Column="1"
+@@ -596,23 +658,37 @@
+             </Control>
+ 
+             <!--  Replay Mode top panel hook for upper part-->
++            <!--  Obelisk mod: Opacity 0 + IsHitTestVisible False hide the
++                  per-player resource rows (icons, gatherer counts, amounts)
++                  while keeping every bound element ALIVE — the game creates
++                  its per-player HUD economy records only while these exist,
++                  and Obelisk's memory provider reads exactly those records.
++                  Do not remove or collapse this hook.  -->
+             <Control
+                 Grid.Column="1"
+                 Grid.ColumnSpan="2"
+                 Grid.Row="0"
+                 HorizontalAlignment="Center"
+                 Focusable="False"
++                Opacity="0"
++                IsHitTestVisible="False"
+                 Template="{DynamicResource SpectTopPanelUpperPart}"
+                 Visibility="{Binding ReplayPlayers.PowerBarsVisible, Converter={StaticResource BoolToVisibilityHidden}}" />
+ 
+ 
+             <!--  Replay Mode hook for power bars -->
++            <!--  Obelisk mod: same invisible-but-alive treatment for the
++                  power-bar rows and the two pop totals. The pop figures feed
++                  the records Obelisk joins its economy read on, so this hook
++                  must stay in the tree too.  -->
+             <Control
+                 Grid.Column="1"
+                 Grid.ColumnSpan="2"
+                 Grid.Row="1"
+                 HorizontalAlignment="Center"
+                 Focusable="False"
++                Opacity="0"
++                IsHitTestVisible="False"
+                 Template="{DynamicResource SpectTopPanelBottomPart}"
+                 Visibility="{Binding ReplayPlayers.PowerBarsVisible, Converter={StaticResource BoolToVisibilityHidden}}" />
+ 

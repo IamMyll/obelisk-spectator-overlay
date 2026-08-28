@@ -1,0 +1,444 @@
+--- a/Content/InGame/HUD_MouseResources.xaml
++++ b/Content/InGame/HUD_MouseResources.xaml
+@@ -466,10 +466,11 @@
+ 
+     <DataTemplate x:Key="NotificationTemplate">
+         <Grid
++            x:Name="NotificationRoot"
+             IsHitTestVisible="False"
+             Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}">
+             <Border
+-                MinHeight="40"
++                MinHeight="30"
+                 MaxWidth="450"
+                 Margin="1"
+                 HorizontalAlignment="Left"
+@@ -485,15 +486,134 @@
+                     BorderBrush="{StaticResource ProgressBarStrokeGradient}"
+                     BorderThickness="2"
+                     CornerRadius="5">
++                    <!--  Obelisk mod: the regular small text style in place of
++                          the small-header face, and a shallower box to match -
++                          a quieter line above the queue.  -->
+                     <TextBlock
+-                        Margin="10,5"
++                        Margin="8,3"
+                         HorizontalAlignment="Left"
+                         Foreground="White"
+-                        Style="{StaticResource SmallHeaderTextBlockStyle}"
++                        Style="{StaticResource RegularTextBlockStyleSmall}"
+                         Text="{Binding NotificationText}" />
+                 </Border>
+             </Border>
+         </Grid>
++        <!--  Obelisk mod: the deny-list. The panel binds only a finished
++              string, and the game ships no text-matching converter, so
++              messages are suppressed by exact text, one trigger per
++              language. STR_MSG_SOFT_POP_ALERT ("You are close to reaching
++              your population capacity.") in all 27 shipped languages,
++              pulled from strings\<lang>\string_table.txt in Data.bar.  -->
++        <DataTemplate.Triggers>
++            <!--  Czech  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Jste blízko dosažení kapacity populace.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Danish  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Du er tæt på at nå din befolkningskapacitet.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Dutch  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Je hebt bijna je bevolkingslimiet bereikt.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  English  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="You are close to reaching your population capacity.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Finnish  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Olet lähellä väestökapasiteettisi enimmäistasoa.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  French  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Vous êtes sur le point d'atteindre la capacité de votre population.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  German  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Sie stehen kurz davor, Ihre Bevölkerungskapazität zu erreichen.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Greek  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Σχεδόν συμπλήρωσες τη χωρητικότητα του πληθυσμού σου.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Hindi  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="आप अपनी जनसंख्या क्षमता तक पहुंचने के करीब हैं।">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Hungarian  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Hamarosan eléred a népességkapacitást.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Italian  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Hai quasi raggiunto il tuo limite di popolazione.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Japanese  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="人口の定員に近づいています。">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Korean  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="인구 수용 한도에 가까워지고 있습니다.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Malay  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Anda hampir mencapai kapasiti populasi anda.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Norwegian  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Du nærmer deg maks befolkningskapasitet.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Polish  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Zbliżasz się do limitu populacji.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Portuguese  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Estás quase a atingir o teu limite de população.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  PortugueseBrazil  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Você está próximo de atingir sua capacidade populacional.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Russian  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Вы скоро достигнете лимита населения.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  SimplifiedChinese  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="你即将达到人口容量上限。">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Spanish  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Estás a punto de llegar al límite de población.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  SpanishMexican  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Estás por llegar al límite de población.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Swedish  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Du är nära att nå din befolkningsgräns.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Thai  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="ความจุของประชากรของคุณใกล้จะเต็มแล้ว">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  TraditionalChinese  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="你即將達到人口容量上限。">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Turkish  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Nüfus kapasitesini doldurmak üzeresin.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++            <!--  Vietnamese  -->
++            <DataTrigger Binding="{Binding NotificationText}" Value="Bạn sắp chạm tới giới hạn sức chứa dân số của mình.">
++                <Setter TargetName="NotificationRoot" Property="Visibility" Value="Collapsed" />
++            </DataTrigger>
++        </DataTemplate.Triggers>
+     </DataTemplate>
+ 
+     <!--  Buff panel  -->
+@@ -4770,10 +4890,18 @@
+     </ControlTemplate>
+ 
+     <!--  Menu Bar  -->
++    <!--  Obelisk mod: re-oriented VERTICAL — the stock horizontal bar sat in
++          the strip the Obelisk overlay and the moved scoreboard now use. The
++          fixed Height became a fixed Width, both button stacks flipped to
++          Orientation=Vertical (each icon stays upright — this is a layout
++          flip, not a rotation), the background fill and the divider swapped
++          their dimensions to match, and every button's trailing margin moved
++          from its right edge to its bottom. The host control (the "Global
++          Game Panel" hook below) already pins the top-right corner.  -->
+     <ControlTemplate x:Key="MenusPanel">
+         <controls:AthensPanel
+-            Width="auto"
+-            Height="45"
++            Width="45"
++            Height="auto"
+             Margin="0"
+             HorizontalAlignment="Right"
+             VerticalAlignment="Top"
+@@ -4781,31 +4909,42 @@
+             IsEnabled="{Binding IsBenchmark, Converter={StaticResource BoolInversion}}"
+             Style="{StaticResource CommandPanel}">
+             <Grid>
++                <!--  Obelisk mod: the background fill collapsed — it overflowed
++                      240px above the (now vertical, lowered) panel as a bare
++                      dark band with nothing to sit behind.  -->
+                 <Rectangle
+-                    Width="280"
+-                    Height="50"
+-                    Margin="0,0,-240,0"
+-                    HorizontalAlignment="Left"
+-                    Fill="{DynamicResource TopPanelBackground}" />
++                    Width="50"
++                    Height="280"
++                    Margin="0,-240,0,0"
++                    VerticalAlignment="Top"
++                    Fill="{DynamicResource TopPanelBackground}"
++                    Visibility="Collapsed" />
+ 
+                 <StackPanel
+-                    Margin="8,0,0,2"
+-                    HorizontalAlignment="Right"
+-                    VerticalAlignment="Center"
+-                    Orientation="Horizontal">
++                    Margin="0,8,2,0"
++                    HorizontalAlignment="Center"
++                    VerticalAlignment="Top"
++                    Orientation="Vertical">
+ 
+                     <!--  Play Pause and Game Speed Buttons  -->
++                    <!--  Obelisk mod: collapsed (was bound to
++                          ShowPlayPauseButton) — the replay playback panel in
++                          the bottom-left already carries speed and pause, so
++                          the copies above the Game Summary button were
++                          clutter. Collapsed rather than removed, so the
++                          bindings stay alive and a future change can bring
++                          them back by restoring the binding.  -->
+                     <StackPanel
+-                        HorizontalAlignment="Right"
+-                        VerticalAlignment="Center"
+-                        Orientation="Horizontal"
+-                        Visibility="{Binding GlobalOptions.ShowPlayPauseButton, Converter={StaticResource BoolToVisibility}}">
++                        HorizontalAlignment="Center"
++                        VerticalAlignment="Top"
++                        Orientation="Vertical"
++                        Visibility="Collapsed">
+ 
+                         <Button
+                             x:Name="GameSpeedButton"
+                             Width="35"
+                             Height="35"
+-                            Margin="0,0,3,0"
++                            Margin="0,0,0,3"
+                             Command="{Binding GlobalOptions.OnGameSpeedButtonClick}"
+                             Style="{StaticResource CircularButton}"
+                             ToolTip="{Binding GlobalOptions.GameSpeedToolTipText}"
+@@ -4820,7 +4959,7 @@
+                             x:Name="PlayPauseButton"
+                             Width="35"
+                             Height="35"
+-                            Margin="0,0,3,0"
++                            Margin="0,0,0,3"
+                             Command="{Binding GlobalOptions.OnPlayPauseButtonClick}"
+                             Style="{StaticResource CircularButton}"
+                             ToolTip="{core:LocString STR_MGS_PLAY_AND_PAUSE}">
+@@ -4831,9 +4970,9 @@
+                         </Button>
+ 
+                         <Rectangle
+-                            Width="2"
+-                            Margin="0,6,3,5"
+-                            VerticalAlignment="Stretch"
++                            Height="2"
++                            Margin="6,0,5,3"
++                            HorizontalAlignment="Stretch"
+                             Fill="DarkGoldenrod"
+                             IsHitTestVisible="False"
+                             Opacity="0.5" />
+@@ -4843,7 +4982,7 @@
+                         x:Name="OnObjectivesButtonClick"
+                         Width="35"
+                         Height="35"
+-                        Margin="0,0,5,0"
++                        Margin="0,0,0,5"
+                         Command="{Binding GlobalOptions.OnObjectivesButtonClick}"
+                         Style="{StaticResource CircularButton}"
+                         ToolTip="{core:LocString STR_MGS_OPEN_GAME_SUMMARY_TOOLTIP}">
+@@ -4856,7 +4995,7 @@
+                         x:Name="OnTechTreeButtonClick"
+                         Width="35"
+                         Height="35"
+-                        Margin="0,0,5,0"
++                        Margin="0,0,0,5"
+                         Command="{Binding GlobalOptions.OnTechTreeButtonClick}"
+                         Style="{StaticResource CircularButton}"
+                         ToolTip="{core:LocString STR_MGS_OPEN_TECHTREE_TOOLTIP}"
+@@ -4870,7 +5009,7 @@
+                         x:Name="OnDiplomacyButtonClick"
+                         Width="35"
+                         Height="35"
+-                        Margin="0,0,5,0"
++                        Margin="0,0,0,5"
+                         Command="{Binding GlobalOptions.OnDiplomacyButtonClick}"
+                         Style="{StaticResource CircularButton}"
+                         ToolTip="{core:LocString STR_MGS_OPEN_DIPLOMACY_TOOLTIP}">
+@@ -4883,7 +5022,7 @@
+                         x:Name="OnChatButtonClick"
+                         Width="35"
+                         Height="35"
+-                        Margin="0,0,5,0"
++                        Margin="0,0,0,5"
+                         Command="{Binding GlobalOptions.OnChatButtonClick}"
+                         Style="{StaticResource CircularButton}"
+                         ToolTip="{core:LocString STR_MGS_OPEN_CHAT_TOOLTIP}"
+@@ -4898,7 +5037,7 @@
+                         x:Name="OnOptionsButtonClick"
+                         Width="35"
+                         Height="35"
+-                        Margin="0,0,5,0"
++                        Margin="0,0,0,5"
+                         Command="{Binding GlobalOptions.OnOptionsButtonClick}"
+                         Style="{StaticResource CircularButton}"
+                         ToolTip="{core:LocString STR_MGS_OPEN_SETTINGS_TOOLTIP}">
+@@ -5579,45 +5718,48 @@
+     </ControlTemplate>
+ 
+     <ControlTemplate x:Key="NotificationsPanel">
+-        <StackPanel
++        <!--  Obelisk mod: the stack sits ABOVE the build/research queue on
++              the left edge instead of overlapping it. The queue column (see
++              HUD_Spectator1v1) starts at ~390 design px; the stage ends at
++              340 (stepped down from 320 by preference; short of that on purpose: the HUDScale transform on this
++              panel stretches the stage down by the scale factor, and 380
++              clipped the queue at the scales in use) and the messages hang
++              from its BOTTOM: a growing stack climbs
++              upward away from the queue rather than down into it. (The stock
++              stack hung from 148, or 348 in replays, and grew downward.)  -->
++        <Grid
+             Width="450"
+-            Height="Auto"
++            Height="340"
++            Margin="20,0,0,0"
+             HorizontalAlignment="Left"
+             VerticalAlignment="Top"
+             Focusable="False"
+             Visibility="{Binding IsBenchmark, Converter={StaticResource FlippedBoolVisibility}}">
+-            <StackPanel.Style>
+-                <Style TargetType="{x:Type StackPanel}">
+-                    <Setter Property="Margin" Value="20,148,0,0" />
+-                    <Style.Triggers>
+-                        <DataTrigger
+-                            Binding="{Binding GlobalBuildQueue.IsReplay}"
+-                            Value="True">
+-                            <Setter Property="Margin" Value="20,348,0,0" />
+-                        </DataTrigger>
+-                    </Style.Triggers>
+-                </Style>
+-            </StackPanel.Style>
+-
+-            <ContentPresenter
+-                Content="{Binding NotificationPanel.Notification0}"
+-                ContentTemplate="{StaticResource NotificationTemplate}" />
+-            <ContentPresenter
+-                Content="{Binding NotificationPanel.Notification1}"
+-                ContentTemplate="{StaticResource NotificationTemplate}" />
+-            <ContentPresenter
+-                Content="{Binding NotificationPanel.Notification2}"
+-                ContentTemplate="{StaticResource NotificationTemplate}" />
+-            <ContentPresenter
+-                Content="{Binding NotificationPanel.Notification3}"
+-                ContentTemplate="{StaticResource NotificationTemplate}" />
+-            <ContentPresenter
+-                Content="{Binding NotificationPanel.Notification4}"
+-                ContentTemplate="{StaticResource NotificationTemplate}" />
+-            <ContentPresenter
+-                Content="{Binding NotificationPanel.Notification5}"
+-                ContentTemplate="{StaticResource NotificationTemplate}" />
+-        </StackPanel>
++            <StackPanel
++                Height="Auto"
++                HorizontalAlignment="Left"
++                VerticalAlignment="Bottom"
++                Focusable="False">
++                <ContentPresenter
++                    Content="{Binding NotificationPanel.Notification0}"
++                    ContentTemplate="{StaticResource NotificationTemplate}" />
++                <ContentPresenter
++                    Content="{Binding NotificationPanel.Notification1}"
++                    ContentTemplate="{StaticResource NotificationTemplate}" />
++                <ContentPresenter
++                    Content="{Binding NotificationPanel.Notification2}"
++                    ContentTemplate="{StaticResource NotificationTemplate}" />
++                <ContentPresenter
++                    Content="{Binding NotificationPanel.Notification3}"
++                    ContentTemplate="{StaticResource NotificationTemplate}" />
++                <ContentPresenter
++                    Content="{Binding NotificationPanel.Notification4}"
++                    ContentTemplate="{StaticResource NotificationTemplate}" />
++                <ContentPresenter
++                    Content="{Binding NotificationPanel.Notification5}"
++                    ContentTemplate="{StaticResource NotificationTemplate}" />
++            </StackPanel>
++        </Grid>
+     </ControlTemplate>
+ 
+     <ControlTemplate x:Key="ChatPanel">
+@@ -8119,14 +8261,23 @@
+             </Control>
+ 
+             <!--  Global Game Panel  -->
++            <!--  Obelisk mod: moved from the top-right corner down beside the
++                  minimap — bottom-anchored across the lower two grid rows,
++                  280 design px up from the screen bottom, which lands the
++                  vertical menu bar's (see MenusPanel) end beside the
++                  minimap and its top under Obelisk's chart toggle. Shrink
++                  the 130 to push it lower still. The transform origin
++                  follows the anchor to bottom-right so HUDScale keeps it
++                  pinned there.  -->
+             <Control
+-                Grid.Row="0"
++                Grid.Row="1"
++                Grid.RowSpan="2"
+                 Grid.Column="2"
+-                Margin="0,0,0,0"
++                Margin="0,0,0,130"
+                 HorizontalAlignment="Right"
+-                VerticalAlignment="Top"
++                VerticalAlignment="Bottom"
+                 Focusable="False"
+-                RenderTransformOrigin="1.0,0.0"
++                RenderTransformOrigin="1.0,1.0"
+                 Template="{DynamicResource MenusPanel}">
+ 
+                 <Control.RenderTransform>
+@@ -8135,11 +8286,17 @@
+             </Control>
+ 
+             <!--  Score Panel, Active GP Panel, & Objectives Panel  -->
++            <!--  Obelisk mod: top margin 72 -> 227 — the whole stack (clock,
++                  scores, active GPs, with the objectives and timers riding
++                  along) steps down under Obelisk's upgrades and queue
++                  panels at the top-right edge, which end near 197 design
++                  px at the default overlay scale, with a breath (Obelisk's
++                  unit columns step down with it - see OverlayRoot).  -->
+             <StackPanel
+                 Grid.Row="0"
+                 Grid.RowSpan="2"
+                 Grid.Column="2"
+-                Margin="0,72,10,0"
++                Margin="0,227,10,0"
+                 HorizontalAlignment="Right"
+                 VerticalAlignment="Top"
+                 Focusable="False"
+@@ -8645,9 +8802,15 @@
+ 
+ 
+             <!--  Spectator Top Panel  -->
++            <!--  Obelisk mod: RowSpan 2 -> 3. The root grid's three equal rows
++                  gave this host a slot ending at two thirds of the screen
++                  (design y 720), and content below that line - the mod's
++                  vertical queue columns - was layout-clipped there whatever
++                  height it was given. The template's own grid is top-aligned,
++                  so the deeper slot moves nothing.  -->
+             <Control
+                 Grid.Row="0"
+-                Grid.RowSpan="2"
++                Grid.RowSpan="3"
+                 Grid.Column="0"
+                 Grid.ColumnSpan="3"
+                 Focusable="False"

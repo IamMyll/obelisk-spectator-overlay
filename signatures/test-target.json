@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "game": {
+    "exeName": "test-target.exe",
+    "buildVersion": "0.1.0"
+  },
+  "notes": "Signature config for the test-target dummy process. Verifies the full scan → absolute pointer → chain → struct/array pipeline without the real game.",
+  "signatures": {
+    "anchor": {
+      "pattern": "4F 42 4C 53 4B AB CD EF 13 37 DE AD BE EF 00 99",
+      "resolve": { "kind": "absolute", "readAt": 16 },
+      "expectUnique": true,
+      "notes": "Matches the 16-byte marker; the u64 immediately after it points to World."
+    }
+  },
+  "chains": {
+    "playersBase": {
+      "base": "anchor",
+      "offsets": ["0x10"],
+      "finalIsAddress": false,
+      "notes": "anchor resolves to &World; World.players_ptr is at +0x10; deref it to reach players[0]."
+    },
+    "matchTime": {
+      "base": "anchor",
+      "offsets": ["0x0"],
+      "finalIsAddress": true,
+      "notes": "&World + 0 = &World.match_time (f64)."
+    },
+    "playerCount": {
+      "base": "anchor",
+      "offsets": ["0x8"],
+      "finalIsAddress": true,
+      "notes": "&World + 0x8 = &World.player_count (u32)."
+    }
+  },
+  "structs": {
+    "player": {
+      "stride": "0x40",
+      "fields": {
+        "food": { "offset": "0x0", "type": "f32" },
+        "wood": { "offset": "0x4", "type": "f32" },
+        "gold": { "offset": "0x8", "type": "f32" },
+        "favor": { "offset": "0xc", "type": "f32" },
+        "villagers": { "offset": "0x10", "type": "u32" },
+        "pop": { "offset": "0x14", "type": "u32" },
+        "popCap": { "offset": "0x18", "type": "u32" },
+        "military": { "offset": "0x1c", "type": "u32" },
+        "age": { "offset": "0x20", "type": "u32" },
+        "score": { "offset": "0x24", "type": "u32" }
+      }
+    }
+  },
+  "bindings": {
+    "playerArray": {
+      "chain": "playersBase",
+      "struct": "player",
+      "countChain": "playerCount",
+      "maxPlayers": 2,
+      "skipGaia": false
+    },
+    "matchTime": { "chain": "matchTime", "type": "f64" }
+  }
+}

@@ -1,0 +1,47 @@
+[package]
+name = "obelisk-helper"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "obelisk-helper"
+path = "src/main.rs"
+
+[features]
+# The manual offset-discovery commands (--scan-value, --inspect,
+# --pointer-scan, --dump-module, --stats-probe, the --config/--poll CLI …).
+# OFF by default, so a plain `cargo build` produces the SHIPPING binary,
+# which speaks only the app's stdio protocol. That protocol is the one path
+# carrying the observer gate; the calibration commands read memory directly
+# and would walk straight around it, which is why they must not exist in a
+# build a player could run. Dev builds opt in explicitly:
+#   cargo build --release --features calibration   (pnpm build:helper)
+calibration = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# SIMD substring search for AOB scanning; pure Rust, no further deps.
+memchr = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Threading",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Memory",
+    "Win32_System_Diagnostics_Debug",
+    # Runtime loading of MemProcFS's vmm.dll for the host-to-guest backend.
+    "Win32_System_LibraryLoader",
+    # Reading the game exe's PE version resource, so the app can pick the
+    # signature config matching the build that is actually running.
+    "Win32_Storage_FileSystem",
+    # Locating the game's window so the overlay can dock to it.
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_HiDpi",
+    # Watching caster hotkey chords without claiming them (hotkeys.rs).
+    "Win32_UI_Input_KeyboardAndMouse",
+] }

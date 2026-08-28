@@ -1,0 +1,241 @@
+--- a/Content/InGame/HUD_Spectator1v1.xaml
++++ b/Content/InGame/HUD_Spectator1v1.xaml
+@@ -75,7 +75,11 @@
+     <ControlTemplate x:Key="SpectResPanelLeft">
+         <StackPanel Orientation="Vertical" Focusable="False">
+             <!--  Replay Mode god power panel Player 1 in a 1v1  -->
++            <!--  Obelisk mod: top margin 120 — Obelisk's player identity
++                  card (110 design px tall) takes the stock corner, and the
++                  god powers step down under it.  -->
+             <Control
++                Margin="0,88,0,0"
+                 Template="{DynamicResource SpectGodPowersTemplate}"
+                 DataContext="{Binding ReplayPlayers.TeamLHS.Players[0]}"
+                 Focusable="False">
+@@ -87,44 +91,69 @@
+                 </Control.Resources>
+             </Control>
+ 
+-            <ItemsControl
+-                Margin="0, 270, -100, -100"
++            <!--  Obelisk mod: HIDDEN (Opacity 0, no hit-testing, like the resource
++                  rows - the element stays alive, only its pixels go): Obelisk
++                  draws its own build/research queue column in this band, so
++                  the game's is removed from view. The column below is kept as
++                  it was laid out - the build/research queue as a VERTICAL column
++                  just INBOARD of Obelisk's unit-composition column, which takes
++                  this screen edge (a fixed 65 CSS px wide, which measures ~61
++                  design px on screen - see UnitStrip's UNIT_STRIP_WIDTH; the
++                  margin sits 1 px inside that, since a hairline overlap is
++                  invisible where a hairline gap is not), so
++                  the side margin here makes the two sit flush with no gap; in
++                  a fixed-height scroll viewer
++                  with a scrollbar, instead of the stock horizontal row. Top
++                  margin 194 under the god powers (which moved down 88), so
++                  the column starts at ~387 design px; 397 tall, it ends at
++                  ~784, the same band Obelisk's unit-composition columns
++                  occupy beside it (the header clip region in HUD_SpectatorBase
++                  is deepened to fit). Queue buttons are 41 px plus a 3 px frame;
++                  buttons sit edge to edge (the stock row's -2 overlap dropped: its frames
++                  doubled up on screen), and its extra gap after a research group too,
++                  so every button keeps one spacing.  -->
++            <ScrollViewer
++                Opacity="0"
++                IsHitTestVisible="False"
++                Margin="68, 194, 0, 0"
++                Height="397"
++                Width="64"
++                HorizontalAlignment="Left"
++                VerticalAlignment="Top"
+                 Focusable="False"
+-                VerticalAlignment="Stretch"
+-                Width="1920"
+-                ItemsSource="{Binding ReplayPlayers.TeamLHS.Players[0].GlobalQueue.Buttons}">
+-                <ItemsControl.ItemsPanel>
+-                    <ItemsPanelTemplate>
+-                        <StackPanel
+-                            HorizontalAlignment="Left"
+-                            VerticalAlignment="Top"
+-                            Focusable="False"
+-                            IsEnabled="{Binding IsGameOver, Converter={StaticResource BoolInversion}}"
+-                            Orientation="Horizontal">
+-                        </StackPanel>
+-                    </ItemsPanelTemplate>
+-                </ItemsControl.ItemsPanel>
+-
+-                <ItemsControl.ItemTemplate>
+-                    <DataTemplate DataType="{x:Type local:AthensMGSBuildQueueButtonViewModel}">
+-                        <Button
+-                            core:MouseCommands.RightClickCommand="{Binding OnCommandRightClick}"
+-                            Command="{Binding OnCommandClick}"
+-                            DataContext="{Binding}"
+-                            Style="{StaticResource QueueButton}"
+-                            ToolTip="{Binding ToolTipText}"
+-                            Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}" />
++                HorizontalScrollBarVisibility="Disabled"
++                VerticalScrollBarVisibility="Auto">
++                <ItemsControl
++                    Focusable="False"
++                    HorizontalAlignment="Left"
++                    ItemsSource="{Binding ReplayPlayers.TeamLHS.Players[0].GlobalQueue.Buttons}">
++                    <ItemsControl.ItemsPanel>
++                        <ItemsPanelTemplate>
++                            <StackPanel
++                                Margin="3,3,3,3"
++                                HorizontalAlignment="Left"
++                                VerticalAlignment="Top"
++                                Focusable="False"
++                                IsEnabled="{Binding IsGameOver, Converter={StaticResource BoolInversion}}"
++                                Orientation="Vertical">
++                            </StackPanel>
++                        </ItemsPanelTemplate>
++                    </ItemsControl.ItemsPanel>
+ 
+-                        <DataTemplate.Triggers>
+-                            <DataTrigger
+-                                Binding="{Binding IsLastInResearchGroup}"
+-                                Value="True">
+-                                <Setter Property="Margin" Value="0,0,8,0" />
+-                            </DataTrigger>
+-                        </DataTemplate.Triggers>
+-                    </DataTemplate>
+-                </ItemsControl.ItemTemplate>
+-            </ItemsControl>
++                    <ItemsControl.ItemTemplate>
++                        <DataTemplate DataType="{x:Type local:AthensMGSBuildQueueButtonViewModel}">
++                            <Button
++                                core:MouseCommands.RightClickCommand="{Binding OnCommandRightClick}"
++                                Command="{Binding OnCommandClick}"
++                                DataContext="{Binding}"
++                                Margin="0,0,0,0"
++                                Style="{StaticResource QueueButton}"
++                                ToolTip="{Binding ToolTipText}"
++                                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}" />
++                        </DataTemplate>
++                    </ItemsControl.ItemTemplate>
++                </ItemsControl>
++            </ScrollViewer>
+         </StackPanel>
+         
+     </ControlTemplate>
+@@ -132,7 +161,9 @@
+     <ControlTemplate x:Key="SpectResPanelRight">
+         <StackPanel Orientation="Vertical" Focusable="False">
+             <!--  Replay Mode god power panel Player 2 in a 1v1  -->
++            <!--  Obelisk mod: top margin 88, same as the left stack.  -->
+             <Control
++                Margin="0,88,0,0"
+                 Template="{DynamicResource SpectGodPowersTemplate}"
+                 DataContext="{Binding ReplayPlayers.TeamRHS.Players[0]}"
+                 Focusable="False">
+@@ -140,42 +171,76 @@
+                     <Style TargetType="StackPanel" BasedOn="{StaticResource SpectatorUIGodPowerStackPanel}" />
+                 </Control.Resources>
+             </Control>
+-            <ItemsControl
+-                Margin="-100, 270, 0, -100"
++            <!--  Obelisk mod: HIDDEN (Opacity 0, no hit-testing, like the resource
++                  rows - the element stays alive, only its pixels go): Obelisk
++                  draws its own build/research queue column in this band, so
++                  the game's is removed from view. The column below is kept as
++                  it was laid out - the build/research queue as a VERTICAL column
++                  just INBOARD of Obelisk's unit-composition column, which takes
++                  this screen edge (a fixed 65 CSS px wide, which measures ~61
++                  design px on screen - see UnitStrip's UNIT_STRIP_WIDTH; the
++                  margin sits 1 px inside that, since a hairline overlap is
++                  invisible where a hairline gap is not), so
++                  the side margin here makes the two sit flush with no gap; in
++                  a fixed-height scroll viewer
++                  with a scrollbar, instead of the stock horizontal row. Top
++                  margin 194 under the god powers (which moved down 88), so
++                  the column starts at ~387 design px; 397 tall, it ends at
++                  ~784, the same band Obelisk's unit-composition columns
++                  occupy beside it (the header clip region in HUD_SpectatorBase
++                  is deepened to fit). Queue buttons are 41 px plus a 3 px frame;
++                  buttons sit edge to edge (the stock row's -2 overlap dropped: its frames
++                  doubled up on screen), and its extra gap after a research group too,
++                  so every button keeps one spacing. The viewer runs RightToLeft
++                  so its scrollbar sits INBOARD and the buttons hug the screen
++                  edge, the mirror of the left column (right-aligned content under
++                  a right-side bar sat beneath it); the content re-declares
++                  LeftToRight so icons and counts stay upright, and its "Left"
++                  alignment lands at the visual right under RTL.  -->
++            <ScrollViewer
++                Opacity="0"
++                IsHitTestVisible="False"
++                FlowDirection="RightToLeft"
++                Margin="0, 194, 68, 0"
++                Height="397"
++                Width="64"
++                HorizontalAlignment="Right"
++                VerticalAlignment="Top"
+                 Focusable="False"
+-                ItemsSource="{Binding ReplayPlayers.TeamRHS.Players[0].GlobalQueue.Buttons}">
+-                <ItemsControl.ItemsPanel>
+-                    <ItemsPanelTemplate>
+-                        <StackPanel
+-                            HorizontalAlignment="Right"
+-                            VerticalAlignment="Top"
+-                            Focusable="False"
+-                            IsEnabled="{Binding IsGameOver, Converter={StaticResource BoolInversion}}"
+-                            Orientation="Horizontal">
+-                        </StackPanel>
+-                    </ItemsPanelTemplate>
+-                </ItemsControl.ItemsPanel>
+-
+-                <ItemsControl.ItemTemplate>
+-                    <DataTemplate DataType="{x:Type local:AthensMGSBuildQueueButtonViewModel}">
+-                        <Button
+-                            core:MouseCommands.RightClickCommand="{Binding OnCommandRightClick}"
+-                            Command="{Binding OnCommandClick}"
+-                            DataContext="{Binding}"
+-                            Style="{StaticResource QueueButton}"
+-                            ToolTip="{Binding ToolTipText}"
+-                            Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}" />
++                HorizontalScrollBarVisibility="Disabled"
++                VerticalScrollBarVisibility="Auto">
++                <ItemsControl
++                    FlowDirection="LeftToRight"
++                    Focusable="False"
++                    HorizontalAlignment="Left"
++                    ItemsSource="{Binding ReplayPlayers.TeamRHS.Players[0].GlobalQueue.Buttons}">
++                    <ItemsControl.ItemsPanel>
++                        <ItemsPanelTemplate>
++                            <StackPanel
++                                Margin="3,3,3,3"
++                                HorizontalAlignment="Left"
++                                VerticalAlignment="Top"
++                                Focusable="False"
++                                IsEnabled="{Binding IsGameOver, Converter={StaticResource BoolInversion}}"
++                                Orientation="Vertical">
++                            </StackPanel>
++                        </ItemsPanelTemplate>
++                    </ItemsControl.ItemsPanel>
+ 
+-                        <DataTemplate.Triggers>
+-                            <DataTrigger
+-                                Binding="{Binding IsLastInResearchGroup}"
+-                                Value="True">
+-                                <Setter Property="Margin" Value="0,0,8,0" />
+-                            </DataTrigger>
+-                        </DataTemplate.Triggers>
+-                    </DataTemplate>
+-                </ItemsControl.ItemTemplate>
+-            </ItemsControl>
++                    <ItemsControl.ItemTemplate>
++                        <DataTemplate DataType="{x:Type local:AthensMGSBuildQueueButtonViewModel}">
++                            <Button
++                                core:MouseCommands.RightClickCommand="{Binding OnCommandRightClick}"
++                                Command="{Binding OnCommandClick}"
++                                DataContext="{Binding}"
++                                Margin="0,0,0,0"
++                                Style="{StaticResource QueueButton}"
++                                ToolTip="{Binding ToolTipText}"
++                                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}" />
++                        </DataTemplate>
++                    </ItemsControl.ItemTemplate>
++                </ItemsControl>
++            </ScrollViewer>
+         </StackPanel>
+     </ControlTemplate>
+ 
